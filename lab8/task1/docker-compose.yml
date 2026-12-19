@@ -1,0 +1,39 @@
+name: ${T1_PROJECT_NAME:?required}
+
+services:
+  sqlitefs:
+    build:
+      context: .
+      args:
+        PYTHON_IMAGE: ${T1_PYTHON_IMAGE:?required}
+        FUSE_VERSION: ${T1_FUSE_VERSION:?required}
+    init: true
+    devices:
+      - /dev/fuse:/dev/fuse
+    cap_add:
+      - SYS_ADMIN
+    environment:
+      DATA_DIR: ${T1_DATA_DIR:?required}
+      DB_PATH: ${T1_DB_PATH:?required}
+      MOUNTPOINT: ${T1_MOUNTPOINT:?required}
+      CHUNK_SIZE: ${T1_CHUNK_SIZE:?required}
+      SQLITE_TIMEOUT_SECONDS: ${T1_SQLITE_TIMEOUT_SECONDS:?required}
+      HEALTH_INTERVAL_SECONDS: ${T1_HEALTH_INTERVAL_SECONDS:?required}
+      HEALTH_TIMEOUT_SECONDS: ${T1_HEALTH_TIMEOUT_SECONDS:?required}
+      HEALTH_RETRIES: ${T1_HEALTH_RETRIES:?required}
+      STOP_GRACE_SECONDS: ${T1_STOP_GRACE_SECONDS:?required}
+    volumes:
+      - type: volume
+        source: database
+        target: ${T1_DATA_DIR:?required}
+        volume:
+          nocopy: true
+    healthcheck:
+      test: ["CMD", "python", "-m", "sqlitefs", "--check"]
+      interval: ${T1_HEALTH_INTERVAL_SECONDS:?required}s
+      timeout: ${T1_HEALTH_TIMEOUT_SECONDS:?required}s
+      retries: ${T1_HEALTH_RETRIES:?required}
+    stop_grace_period: ${T1_STOP_GRACE_SECONDS:?required}s
+
+volumes:
+  database:

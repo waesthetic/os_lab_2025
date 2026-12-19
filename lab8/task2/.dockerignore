@@ -1,0 +1,5 @@
+*
+!requirements.txt
+!benchmark/*.py
+!tests/*.py
+!.env.example

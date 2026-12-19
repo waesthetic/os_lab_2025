@@ -1,0 +1,8 @@
+*
+!requirements.txt
+!sqlitefs/
+!sqlitefs/*.py
+!tests/
+!tests/*.py
+**/__pycache__/
+**/*.py[cod]

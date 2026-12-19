@@ -1,0 +1,115 @@
+name: ${T2_PROJECT:?required}
+services:
+  benchmark:
+    build:
+      context: .
+      args:
+        T2_GO_IMAGE: ${T2_GO_IMAGE:?required}
+        T2_PYTHON_IMAGE: ${T2_PYTHON_IMAGE:?required}
+        T2_GOOFYS_VERSION: ${T2_GOOFYS_VERSION:?required}
+        T2_S3FS_VERSION: ${T2_S3FS_VERSION:?required}
+    init: true
+    depends_on:
+      - minio
+    cap_add: [SYS_ADMIN]
+    devices:
+      - /dev/fuse:/dev/fuse
+    volumes:
+      - "${T2_RUNS_HOST:?required}:${T2_RESULTS:?required}"
+      - "${T2_ARCHIVE_HOST:?required}:${T2_ARCHIVE:?required}"
+    stop_grace_period: ${T2_STOP_TIMEOUT:?required}s
+    healthcheck:
+      test: ["CMD", "python", "-m", "benchmark.runtime", "--check"]
+      interval: ${T2_HEALTH_INTERVAL:?required}s
+      timeout: ${T2_HEALTH_TIMEOUT:?required}s
+      retries: ${T2_HEALTH_RETRIES:?required}
+    environment:
+      T2_PROJECT: ${T2_PROJECT:?required}
+      T2_PYTHON_IMAGE: ${T2_PYTHON_IMAGE:?required}
+      T2_GO_IMAGE: ${T2_GO_IMAGE:?required}
+      T2_MINIO_IMAGE: ${T2_MINIO_IMAGE:?required}
+      T2_GOOFYS_VERSION: ${T2_GOOFYS_VERSION:?required}
+      T2_S3FS_VERSION: ${T2_S3FS_VERSION:?required}
+      T2_HOST: ${T2_HOST:?required}
+      T2_PORT: ${T2_PORT:?required}
+      T2_REGION: ${T2_REGION:?required}
+      T2_BUCKET: ${T2_BUCKET:?required}
+      T2_ACCESS_KEY: ${T2_ACCESS_KEY:?required}
+      T2_SECRET_KEY: ${T2_SECRET_KEY:?required}
+      T2_MINIO_PATH: ${T2_MINIO_PATH:?required}
+      T2_S3FS_MOUNT: ${T2_S3FS_MOUNT:?required}
+      T2_GOOFYS_MOUNT: ${T2_GOOFYS_MOUNT:?required}
+      T2_RUNS_HOST: ${T2_RUNS_HOST:?required}
+      T2_ARCHIVE_HOST: ${T2_ARCHIVE_HOST:?required}
+      T2_ARCHIVE: ${T2_ARCHIVE:?required}
+      T2_MINIO_VOLUME: ${T2_MINIO_VOLUME:?required}
+      T2_RESULTS: ${T2_RESULTS:?required}
+      T2_HEALTH_INTERVAL: ${T2_HEALTH_INTERVAL:?required}
+      T2_HEALTH_TIMEOUT: ${T2_HEALTH_TIMEOUT:?required}
+      T2_HEALTH_RETRIES: ${T2_HEALTH_RETRIES:?required}
+      T2_START_TIMEOUT: ${T2_START_TIMEOUT:?required}
+      T2_STOP_TIMEOUT: ${T2_STOP_TIMEOUT:?required}
+      T2_POLL_INTERVAL: ${T2_POLL_INTERVAL:?required}
+      T2_IO_TIMEOUT: ${T2_IO_TIMEOUT:?required}
+      T2_SDK_ATTEMPTS: ${T2_SDK_ATTEMPTS:?required}
+      T2_S3FS_RETRIES: ${T2_S3FS_RETRIES:?required}
+      T2_S3FS_STAT_TTL: ${T2_S3FS_STAT_TTL:?required}
+      T2_GOOFYS_STAT_TTL: ${T2_GOOFYS_STAT_TTL:?required}
+      T2_GOOFYS_TYPE_TTL: ${T2_GOOFYS_TYPE_TTL:?required}
+      T2_SEED: ${T2_SEED:?required}
+      T2_COUNT: ${T2_COUNT:?required}
+      T2_SIZE: ${T2_SIZE:?required}
+      T2_SMALL_COUNT: ${T2_SMALL_COUNT:?required}
+      T2_SMALL_SIZE: ${T2_SMALL_SIZE:?required}
+      T2_RANDOM_SIZE: ${T2_RANDOM_SIZE:?required}
+      T2_BLOCK: ${T2_BLOCK:?required}
+      T2_READS: ${T2_READS:?required}
+      T2_META_COUNT: ${T2_META_COUNT:?required}
+      T2_REPEATS: ${T2_REPEATS:?required}
+      T2_WARMUP: ${T2_WARMUP:?required}
+      T2_DEMO_COUNT: ${T2_DEMO_COUNT:?required}
+      T2_DEMO_SIZE: ${T2_DEMO_SIZE:?required}
+      T2_DEMO_SMALL_COUNT: ${T2_DEMO_SMALL_COUNT:?required}
+      T2_DEMO_SMALL_SIZE: ${T2_DEMO_SMALL_SIZE:?required}
+      T2_DEMO_RANDOM_SIZE: ${T2_DEMO_RANDOM_SIZE:?required}
+      T2_DEMO_BLOCK: ${T2_DEMO_BLOCK:?required}
+      T2_DEMO_READS: ${T2_DEMO_READS:?required}
+      T2_DEMO_META_COUNT: ${T2_DEMO_META_COUNT:?required}
+      T2_DEMO_REPEATS: ${T2_DEMO_REPEATS:?required}
+      T2_DEMO_WARMUP: ${T2_DEMO_WARMUP:?required}
+
+  minio:
+    image: ${T2_MINIO_IMAGE:?required}
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        # Те же ограничения, что в benchmark/config.py, до первой записи MinIO.
+        export LC_ALL=C.UTF-8
+        if [[ ! "$$T2_MINIO_VOLUME" =~ ^/bitnami/minio/[[:alnum:]_-]+$$ ]]; then
+          echo "Недопустимый T2_MINIO_VOLUME" >&2
+          exit 2
+        fi
+        if [[ ! "$$T2_MINIO_PATH" =~ ^"$$T2_MINIO_VOLUME"/[[:alnum:]_-]+$$ || -L "$$T2_MINIO_PATH" ]]; then
+          echo "T2_MINIO_PATH должен указывать на подкаталог T2_MINIO_VOLUME" >&2
+          exit 2
+        fi
+        exec minio server "$$T2_MINIO_PATH" --address ":$$T2_PORT" --quiet
+    environment:
+      T2_MINIO_PATH: ${T2_MINIO_PATH:?required}
+      T2_MINIO_VOLUME: ${T2_MINIO_VOLUME:?required}
+      T2_PORT: ${T2_PORT:?required}
+      MINIO_ROOT_USER: ${T2_ACCESS_KEY:?required}
+      MINIO_ROOT_PASSWORD: ${T2_SECRET_KEY:?required}
+      MINIO_SITE_REGION: ${T2_REGION:?required}
+      MINIO_BROWSER: "off"
+    volumes:
+      - "minio-data:${T2_MINIO_VOLUME:?required}"
+    networks:
+      default:
+        aliases: ["${T2_HOST:?required}"]
+
+networks:
+  default:
+    internal: true
+volumes:
+  minio-data:

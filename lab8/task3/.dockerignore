@@ -1,0 +1,5 @@
+*
+!requirements.txt
+!hybrid/*.py
+!tests/*.py
+**/__pycache__
